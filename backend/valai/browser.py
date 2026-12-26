@@ -1,6 +1,7 @@
 """Visit a suspicious site, follow it to the payment page and keep evidence.
 
-The agent can only open links. It never types, submits forms or downloads.
+At each screen the agent picks one action: open a link, click a button, close a
+pop-up, go back or stop. It never types, submits forms or downloads.
 """
 import hashlib
 import json
@@ -17,10 +18,25 @@ from . import ai, why
 from .db import Store
 from .extract import domain_of, extract
 
-MAX_STEPS = 5
+MAX_STEPS = 8
 DEMO_PORT = 8765
 ALLOWED_SUFFIX = ".test"   # the prototype opens only the local dummy sites
 PAYMENT_WORDS = ("pay", "fee", "deposit", "checkout", "apply", "register")
+CLOSE_WORDS = r"^(close|dismiss|no,? thanks|not now|skip|\u00d7|x)\b"
+
+# Links and buttons on the screen. Anything that belongs to a form is left out.
+# "covered" means something else, such as a pop-up, is lying on top of it.
+ELEMENTS = """() => [...document.querySelectorAll('a[href], button, [role=button]')]
+  .filter(e => !e.closest('form') && e.getClientRects().length
+               && getComputedStyle(e).visibility !== 'hidden')
+  .map((e, id) => {
+    e.setAttribute('data-valai', id);
+    e.scrollIntoView({block: 'center'});
+    const box = e.getBoundingClientRect();
+    const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return {id, href: e.tagName === 'A' ? e.href : '', covered: !(top && e.contains(top)),
+            text: (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 60)};
+  })"""
 
 
 def allowed(url: str) -> bool:
@@ -55,25 +71,70 @@ def payments_from(qr: str, text: str) -> list[dict]:
     return found
 
 
-def choose_link(links: list[dict], visited: set[str]) -> tuple[dict | None, str, str]:
-    """Pick the next link. Returns (link, reason, decided_by)."""
-    open_links = [l for l in links if l["href"] not in visited and allowed(l["href"])]
-    if not open_links:
-        return None, "No unvisited link is left", "Rule"
-    answer = ai.ask(
-        "You investigate a suspected scam site. Choose the link most likely to lead "
-        "to payment details.",
-        "\n".join(f"[{n}] {l['text']}" for n, l in enumerate(open_links)),
-        {"type": "object", "properties": {"element": {"type": "integer"},
-                                          "reason": {"type": "string"}},
-         "required": ["element", "reason"]})
-    if answer and 0 <= answer["element"] < len(open_links):
-        return open_links[answer["element"]], answer["reason"], "AI"
+def options_on(elements: list[dict], here: str, tried: set, can_go_back: bool) -> list[dict]:
+    """The actions the code allows on this screen."""
+    options = []
+    for element in elements:
+        link = element["href"]
+        if link and (not allowed(link) or link in tried):
+            continue
+        if not element["text"] or (here, element["text"]) in tried:
+            continue
+        verb = "Open the link" if link else "Click the button"
+        covered = " (hidden behind a pop-up)" if element["covered"] else ""
+        options.append({**element, "kind": "open" if link else "click",
+                        "label": f"{verb} '{element['text']}'{covered}"})
+    if can_go_back:
+        options.append({"kind": "back", "label": "Go back to the previous page"})
+    # Stopping is not offered while something that leads to payment is untried.
+    if not any(_about_payment(o.get("text", "")) for o in options):
+        options.append({"kind": "stop", "label": "Stop: nothing here leads to payment details"})
+    return options
+
+
+def _about_payment(text: str) -> bool:
+    return any(re.search(rf"\b{word}", text, re.I) for word in PAYMENT_WORDS)
+
+
+def rule_choice(options: list[dict]) -> tuple[int, str]:
+    """The fixed order used when there is no model."""
+    for n, o in enumerate(options):
+        if re.search(CLOSE_WORDS, o.get("text", ""), re.I) and not o["covered"]:
+            return n, "A pop-up is in the way, so it is closed first"
     for word in PAYMENT_WORDS:
-        for link in open_links:
-            if re.search(rf"\b{word}", link["text"], re.I):
-                return link, f"No payment details yet, and this link says '{link['text']}'", "Rule"
-    return None, "No link looks connected to payment", "Rule"
+        for n, o in enumerate(options):
+            if not o.get("covered") and re.search(rf"\b{word}", o.get("text", ""), re.I):
+                return n, f"No payment details yet, and this says '{o['text']}'"
+    for n, o in enumerate(options):
+        if o["kind"] == "back":
+            return n, "This page does not lead to payment"
+    return len(options) - 1, "Nothing looks connected to payment"
+
+
+def choose_action(options: list[dict], history: list[str]) -> tuple[dict, str, str]:
+    """Pick one allowed action. Returns (action, reason, decided_by)."""
+    listed = "\n".join(f"[{n}] {o['label']}" for n, o in enumerate(options))
+    answer = ai.ask(
+        "You are browsing a suspected scam website to find where it asks for money. "
+        "Pick one action by number. A pop-up must be closed before anything behind it "
+        "works. Give the reason in one short sentence.",
+        f"Done so far: {'; '.join(history) or 'only opened the site'}\n\nActions:\n{listed}",
+        {"type": "object", "properties": {"choice": {"type": "integer"},
+                                          "reason": {"type": "string"}},
+         "required": ["choice", "reason"]})
+    if answer and isinstance(answer.get("choice"), int) and 0 <= answer["choice"] < len(options):
+        return options[answer["choice"]], str(answer.get("reason", "")), "AI"
+    n, reason = rule_choice(options)
+    return options[n], reason, "Rule"
+
+
+def _past(action: dict) -> str:
+    if action["kind"] == "stop":
+        return "Stopped"
+    if action["kind"] == "back":
+        return "Went back"
+    verb = "Opened" if action["kind"] == "open" else "Clicked"
+    return f"{verb} '{action['text']}'"
 
 
 def _save(folder: Path, name: str, data: bytes, hashes: dict) -> None:
@@ -102,14 +163,16 @@ def visit(store: Store, url: str, port: int = DEMO_PORT) -> dict:
                                       viewport={"width": 1100, "height": 800})
         context.route("**/*", guard)
         tab = context.new_page()
-        visited: set[str] = set()
+        tried: set = set()
+        history: list[str] = []
+        depth = 0
         try:
             response = tab.goto(url, timeout=15000)
             if response and response.status >= 400:
                 result = f"Page unavailable (HTTP {response.status})"
             for number in range(1, MAX_STEPS + 1):
                 final, title = tab.url, tab.title()
-                visited.add(tab.url)
+                tried.add(tab.url)
                 body = tab.inner_text("body")
                 texts.append(body)
                 shot = tab.screenshot(full_page=True)
@@ -124,15 +187,32 @@ def visit(store: Store, url: str, port: int = DEMO_PORT) -> dict:
                                           f"step-{number}.png")
                         why.finish(db, seen, ", ".join(p["value"] for p in payments))
                         break
-                links = tab.eval_on_selector_all(
-                    "a[href]", "els => els.map(e => ({text: e.innerText.trim(), href: e.href}))")
-                link, reason, decided_by = choose_link(links, visited)
+                options = options_on(tab.evaluate(ELEMENTS), tab.url, tried, depth > 0)
+                action, reason, decided_by = choose_action(options, history)
+                done = _past(action)
                 with store.connect() as db:
-                    step = why.record(db, domain, f"Opened '{link['text']}'" if link else "Stopped",
-                                      reason, f"step-{number}.png", decided_by)
-                if not link:
+                    step = why.record(db, domain, done, reason, f"step-{number}.png", decided_by)
+                if action["kind"] == "stop":
                     break
-                tab.goto(link["href"], timeout=15000)
+                history.append(done)
+                before = tab.url
+                if action["kind"] == "back":
+                    tab.go_back(timeout=15000)
+                    depth -= 1
+                    continue
+                if not re.search(CLOSE_WORDS, action["text"], re.I):   # pop-ups come back
+                    tried.add((before, action["text"]))
+                try:
+                    tab.click(f"[data-valai='{action['id']}']", timeout=2000)
+                except BrowserError:
+                    tried.discard((before, action["text"]))   # try again once uncovered
+                    history[-1] += " (did not work: something is on top of it)"
+                    with store.connect() as db:
+                        why.finish(db, step, "Could not click: something is on top of it")
+                    continue
+                tab.wait_for_load_state()
+                tab.wait_for_timeout(200)
+                depth += tab.url != before
         except BrowserError as error:
             result = "Failed: " + error.message.splitlines()[0]
             with store.connect() as db:
