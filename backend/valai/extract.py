@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 URL = re.compile(
     r"(?<![@\w.-])(?:(?:https?|hxxps?)://)?"
-    r"(?:www\.)?(?:[a-z0-9-]+\.)+(?:test|example|com|in|org|net|co|sbi|info|xyz|me)"
+    r"(?:www\.)?(?:[a-z0-9-]+\.)+(?:test|example|com|in|org|net|co|sbi|info|xyz|me|top|online|site|shop|live|club|app)"
     r"(?![\w-])(?:/[^\s<>\"']*)?", re.I)
 EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 UPI = re.compile(r"\b[a-z0-9][a-z0-9._-]{1,255}@[a-z][a-z0-9]{1,63}\b(?![.-]?\w)", re.I)
