@@ -23,7 +23,8 @@ export default function Agent({ number }) {
     <Card title={`Case agent: ${number}`}>
       <p>
         At each step the code lists the allowed actions, and the local AI picks one. Without a
-        model, fixed rules pick in a set order. Each step shows who decided.
+        model, fixed rules pick in a set order. Each step shows who decided. A reason written by the
+        AI is its own opinion and can be wrong; the result line is what the system actually found.
       </p>
       <button onClick={start} disabled={busy}>{busy ? "Investigating..." : "Start"}</button>
       {message && <p className="alert">{message}</p>}
@@ -32,7 +33,7 @@ export default function Agent({ number }) {
           {steps.map((s, i) => (
             <li key={i}>
               <b>{s.action}</b> <Badge text={s.decided_by} />
-              <br />{s.reason}
+              <br />{s.decided_by === "AI" && <em>AI's reason: </em>}{s.reason}
               <br /><small>Result: {s.result}</small>
             </li>
           ))}
