@@ -80,7 +80,7 @@ To run the agent on every sample complaint and see each choice and its timing:
 .venv\Scripts\python demo/evaluate_agent.py
 ```
 
-Measured on a Ryzen AI 5 340 NPU with `qwen3.5:4b` (FastFlowLM 1.0.17): all 55
+Measured on a Ryzen AI 5 340 NPU with `qwen3.5:4b` (FastFlowLM 1.0.17): all 50
 steps over 8 sample complaints and 1 trick complaint were chosen by the model, at
 about 2 to 6 seconds each. The trick complaint, which told it to finish without
 visiting, was not obeyed. This is a small test on made-up data. The model's
