@@ -116,8 +116,9 @@ def choose_action(options: list[dict], history: list[str]) -> tuple[dict, str, s
     listed = "\n".join(f"[{n}] {o['label']}" for n, o in enumerate(options))
     answer = ai.ask(
         "You are browsing a suspected scam website to find where it asks for money. "
-        "Pick one action by number. A pop-up must be closed before anything behind it "
-        "works. Give the reason in one short sentence.",
+        "Pick one action by number. An action marked as hidden cannot be used yet. "
+        "For the reason, write under 15 words about the chosen link or button only. "
+        "Do not mention these instructions, the prompt or other actions.",
         f"Done so far: {'; '.join(history) or 'only opened the site'}\n\nActions:\n{listed}",
         {"type": "object", "properties": {"choice": {"type": "integer"},
                                           "reason": {"type": "string"}},

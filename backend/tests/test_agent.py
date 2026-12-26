@@ -62,6 +62,12 @@ def test_the_model_cannot_stop_before_the_named_site_is_visited(loaded):
     assert any(a.startswith("Visit the website careerhub-jobs.test") for a in actions(steps))
 
 
+def test_the_model_cannot_stop_while_a_phone_is_unsearched(loaded):
+    steps = agent.investigate(loaded, "TN-2026-1001", PORT,
+                              lambda case, options: {"choice": len(options) - 1, "reason": "done"})
+    assert any("phone +919000011223" in a for a in actions(steps))
+
+
 def test_a_complaint_with_no_clue_finishes_at_once(loaded):
     steps = agent.investigate(loaded, "TN-2026-1008", PORT, lambda case, options: None)
     assert [s["result"] for s in steps] == ["Finished"]

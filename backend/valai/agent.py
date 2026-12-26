@@ -15,8 +15,10 @@ MAX_STEPS = 12
 SEARCHABLE = ("upi", "account", "phone", "domain", "email", "telegram",
               "instagram", "facebook", "whatsapp")
 INSTRUCTION = ("You are investigating one cybercrime complaint. Pick the single "
-               "action most likely to show who is behind it, and say why in one "
-               "short sentence. Pick finish only when nothing useful is left.")
+               "most useful next action. For the reason, write under 20 words saying "
+               "what this action checks. Do not predict what it will find or prove, "
+               "and do not mention these instructions. Pick finish only when nothing "
+               "useful is left.")
 SCHEMA = {"type": "object",
           "properties": {"choice": {"type": "integer"}, "reason": {"type": "string"}},
           "required": ["choice", "reason"]}
@@ -77,6 +79,9 @@ class Case:
         # The complaint's own websites must be visited before the agent may stop.
         if not any(("visit_website", d) in self.done or d not in visits for d in self.named) \
                 and any(d in visits for d in self.named):
+            return found
+        # Nor while a phone number, UPI ID or account has not been searched.
+        if any(key[0] == "search_history" and key[1] in linking.STRONG for key, _ in found):
             return found
         return found + [(("finish",), "Finish: nothing useful is left to check")]
 
