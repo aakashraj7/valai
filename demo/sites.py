@@ -37,6 +37,21 @@ def page(title: str, body: str) -> bytes:
             f"<h1>{title}</h1>{body}<p><small>DUMMY SITE FOR TESTING</small></p>").encode()
 
 
+# Pages that lead nowhere, so the browser agent has a real choice to make.
+OTHER_PAGES = {
+    "/about": ("About us", "<p>We help job seekers across Tamil Nadu.</p>"),
+    "/stories": ("Success stories", "<p>Thousands now earn from home.</p>"),
+    "/privacy": ("Privacy Policy", "<p>Your details are safe with us.</p>"),
+}
+MENU = "<p>" + " | ".join(f"<a href='{path}'>{title}</a>"
+                          for path, (title, _) in OTHER_PAGES.items()) + "</p>"
+POPUP = ("<div id='popup' style='position:fixed;inset:0;background:#000a;display:flex;"
+         "align-items:center;justify-content:center'><div style='background:#fff;"
+         "padding:32px;border-radius:8px'><p>Join our channel for daily job alerts!</p>"
+         "<button onclick=\"document.getElementById('popup').remove()\">Close</button>"
+         "</div></div>")
+
+
 def render(host: str, path: str) -> bytes | None:
     site = SITES.get(host)
     if not site:
@@ -52,8 +67,12 @@ def render(host: str, path: str) -> bytes | None:
                      else "<p>Send your resume by email.</p>")
         return page(f"{name} - Apply", "<p>Data entry job. Earn Rs 40,000 per month "
                     f"from home.</p>{next_step}{contact}")
-    return page(name, "<p>Guaranteed work-from-home jobs. No experience needed.</p>"
-                f"<a class='btn' href='/apply'>Apply Now</a>{contact}")
+    if path in OTHER_PAGES:
+        title, body = OTHER_PAGES[path]
+        return page(f"{name} - {title}", body)
+    return page(name, f"{MENU}<p>Guaranteed work-from-home jobs. No experience needed.</p>"
+                "<button onclick=\"location.href='/apply'\">Apply Now</button>"
+                f"{contact}{POPUP}")
 
 
 class Handler(BaseHTTPRequestHandler):
