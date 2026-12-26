@@ -52,7 +52,8 @@ delete the `var` folder.
 
 ## Local AI (optional)
 
-The model chooses the case agent's next step and which link to open on a site.
+The model chooses the case agent's next step, and the browser agent's next action
+on a site: open a link, click a button, close a pop-up, go back or stop.
 It can only pick from a list the code gives it, and it never sets the risk score.
 Without a model, fixed rules are used and the screen says so.
 
@@ -85,6 +86,15 @@ about 2 to 6 seconds each. The trick complaint, which told it to finish without
 visiting, was not obeyed. This is a small test on made-up data. The model's
 written reasons are sometimes wrong, and it has not been shown to do better than
 the fixed rules.
+
+To watch the browser agent on every dummy site:
+
+```powershell
+.venv\Scripts\python demo/evaluate_browser.py
+```
+
+On the same laptop it closed each pop-up, ignored the menu links and reached the
+payment page on all three scam sites. The dummy sites are our own and simple.
 
 ## Demo walk-through
 
