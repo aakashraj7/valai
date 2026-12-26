@@ -54,20 +54,37 @@ delete the `var` folder.
 
 The model chooses the case agent's next step and which link to open on a site.
 It can only pick from a list the code gives it, and it never sets the risk score.
-The agent loop is tested with scripted stand-ins; it has not yet been run with a
-real model.
+Without a model, fixed rules are used and the screen says so.
+
+**AMD Ryzen AI laptops (NPU):** install
+[FastFlowLM](https://github.com/ROCm/FastFlowLM), then:
 
 ```powershell
-ollama pull qwen3.5:4b
+flm pull qwen3.5:4b
 ```
 
-With Ollama running, the top bar names the model and "Why?" entries show `AI`.
-Without it, fixed rules are used and the screen says so. Set `VALAI_MODEL` to
-use another model.
+```powershell
+flm serve qwen3.5:4b
+```
 
-To try the agent with the model: upload the sample file, press **Investigate
-with agent** beside `TN-2026-1001`, then **Start**. Steps marked `AI` were chosen
-by the model; steps marked `Rule` mean it gave no usable answer.
+**Other machines:** install Ollama and run `ollama pull qwen3.5:4b`.
+
+Set `VALAI_MODEL` to use another model. The top bar names the model and where it
+runs. To try the agent, upload the sample file, press **Investigate with agent**
+beside `TN-2026-1001`, then **Start**.
+
+To run the agent on every sample complaint and see each choice and its timing:
+
+```powershell
+.venv\Scripts\python demo/evaluate_agent.py
+```
+
+Measured on a Ryzen AI 5 340 NPU with `qwen3.5:4b` (FastFlowLM 1.0.17): all 55
+steps over 8 sample complaints and 1 trick complaint were chosen by the model, at
+about 2 to 6 seconds each. The trick complaint, which told it to finish without
+visiting, was not obeyed. This is a small test on made-up data. The model's
+written reasons are sometimes wrong, and it has not been shown to do better than
+the fixed rules.
 
 ## Demo walk-through
 
