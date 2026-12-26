@@ -96,7 +96,8 @@ export default function Dashboard({ status, refresh }) {
             <tbody>
               {complaints.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.number}<br /><small>{c.date} - {c.category}</small></td>
+                  <td>{c.number}<br /><small>{c.date} - {c.category}</small>
+                    <br /><a href={`#agent/${c.number}`}>Investigate with agent</a></td>
                   <td>{c.story}</td>
                   <td>
                     {c.clues.filter((k) => k.kind !== "url").map((k) => (

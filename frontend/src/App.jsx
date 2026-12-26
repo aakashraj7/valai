@@ -5,6 +5,7 @@ import Website from "./Website.jsx";
 import Linked from "./Linked.jsx";
 import Identity from "./Identity.jsx";
 import DomainCheck from "./DomainCheck.jsx";
+import Agent from "./Agent.jsx";
 
 const TABS = [["", "Dashboard"], ["linked", "Linked cases"], ["domain", "Domain check"]];
 
@@ -36,6 +37,7 @@ export default function App() {
       </nav>
       <main>
         {page === "website" ? <Website domain={rest[0]} />
+          : page === "agent" ? <Agent number={rest[0]} />
           : page === "linked" ? <Linked />
           : page === "identity" ? <Identity kind={rest[0]} value={rest[1]} />
           : page === "domain" ? <DomainCheck />

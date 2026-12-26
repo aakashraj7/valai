@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ai, browser, domain_info, export, history, linking, notice, pipeline, review, scoring, why
+from . import agent, ai, browser, domain_info, export, history, linking, notice, pipeline, review, scoring, why
 from .db import Store
 from .ingest import import_complaints, import_lists
 
@@ -82,6 +82,14 @@ def create_app(store: Store | None = None) -> FastAPI:
             raise HTTPException(400, "Unknown section")
         with store.connect() as db:
             return review.queue(db, section)
+
+    @app.post("/api/complaints/{number}/agent")
+    def run_agent(number: str):
+        with busy:
+            try:
+                return {"steps": agent.investigate(store, number)}
+            except ValueError as error:
+                fail(error)
 
     @app.get("/api/websites")
     def website_list():
