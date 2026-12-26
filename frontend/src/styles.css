@@ -34,3 +34,4 @@ input, select, textarea { display:block; width:100%; font:inherit; padding:7px 1
 svg { width:100%; max-width:760px; } svg line { stroke:#9bb0cc; } svg rect { fill:#e8f0fc; stroke:var(--accent); }
 svg .clue rect { fill:#fff1e6; stroke:#d9480f; } svg text { text-anchor:middle; font-size:13px; fill:var(--ink); }
 @media (max-width:800px) { .two, .stats { grid-template-columns:1fr; } }
+input[hidden] { display:none; }
