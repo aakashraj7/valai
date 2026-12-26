@@ -43,7 +43,23 @@ def rdap(domain: str) -> dict:
             **_events(record)}
 
 
+def host_for(domain: str) -> str:
+    """Some domains serve their website only on the www name."""
+    for host in (domain, f"www.{domain}"):
+        try:
+            socket.getaddrinfo(host, 443)
+            return host
+        except OSError:
+            continue
+    return domain
+
+
+def addresses(domain: str) -> list[str]:
+    return sorted({a[4][0] for a in socket.getaddrinfo(host_for(domain), 443)})
+
+
 def certificate(domain: str) -> dict:
+    domain = host_for(domain)
     with socket.create_connection((domain, 443), timeout=10) as raw:
         with ssl.create_default_context().wrap_socket(raw, server_hostname=domain) as secure:
             cert = secure.getpeercert()
@@ -57,7 +73,7 @@ def lookup(domain: str) -> dict:
         raise ValueError("Enter a domain name such as nic.in")
     result = {"domain": domain}
     for key, task in (("registration", rdap), ("certificate", certificate),
-                      ("ip_addresses", lambda d: sorted({a[4][0] for a in socket.getaddrinfo(d, 443)}))):
+                      ("ip_addresses", addresses)):
         try:
             result[key] = task(domain)
         except (OSError, httpx.HTTPError, ValueError, KeyError) as error:
