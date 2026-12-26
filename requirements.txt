@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+openpyxl
+python-docx
+playwright
+opencv-python-headless
+qrcode[pil]
+httpx
+pytest
