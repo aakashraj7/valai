@@ -19,3 +19,9 @@ def loaded(store):
     for batch, name in (("past", "past_complaints.csv"), ("today", "today_complaints.csv")):
         import_complaints(store, name, (DATA / name).read_bytes(), batch)
     return store
+
+
+@pytest.fixture(autouse=True)
+def no_model(monkeypatch):
+    """Tests must give the same result whether or not a model is running."""
+    monkeypatch.setenv("VALAI_AI", "0")
