@@ -22,7 +22,7 @@ def websites(db) -> list[tuple[str, str]]:
     return result
 
 
-def investigate(store: Store, domain: str, url: str, port: int = browser.DEMO_PORT) -> dict:
+def investigate(store: Store, domain: str, url: str, port: int = browser.DEMO_PORT) -> None:
     with store.connect() as db:
         status = history.domain_status(db, domain)
         step = why.record(db, domain, "Checked past complaints and blacklists",
@@ -30,8 +30,6 @@ def investigate(store: Store, domain: str, url: str, port: int = browser.DEMO_PO
         why.finish(db, step, status)
     if browser.allowed(url):
         browser.visit(store, url, port)
-    with store.connect() as db:
-        return scoring.score(db, domain)
 
 
 def analyse(store: Store, port: int = browser.DEMO_PORT) -> list[dict]:
@@ -39,7 +37,7 @@ def analyse(store: Store, port: int = browser.DEMO_PORT) -> list[dict]:
         sites = websites(db)
     for domain, url in sites:
         investigate(store, domain, url, port)
-    with store.connect() as db:   # score again now that every site has been seen
+    with store.connect() as db:   # score only after every site has been seen
         return [scoring.score(db, domain) for domain, _ in sites]
 
 
