@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import agent, ai, browser, domain_info, export, history, linking, notice, pipeline, review, scoring, why
+from . import agent, ai, browser, domain_info, export, history, linking, notice, pipeline, review, scoring, understand, why
 from .db import Store
 from .ingest import import_complaints, import_lists
 
@@ -74,7 +74,8 @@ def create_app(store: Store | None = None) -> FastAPI:
     @app.post("/api/analyse")
     def analyse():
         with busy:
-            return {"websites": len(pipeline.analyse(store))}
+            read = understand.run(store)
+            return {"complaints": read, "websites": len(pipeline.analyse(store))}
 
     @app.get("/api/complaints")
     def complaints(section: str = "today"):

@@ -39,7 +39,7 @@ export default function Dashboard({ status, refresh }) {
 
   const analyse = () => run(async () => {
     const r = await post("/analyse");
-    return `${r.websites} websites investigated.`;
+    return `${r.complaints} complaints read, ${r.websites} websites investigated.`;
   });
 
   return (
@@ -56,7 +56,7 @@ export default function Dashboard({ status, refresh }) {
           <input type="file" accept=".csv,.xlsx" onChange={upload} hidden />
         </label>
         <button onClick={analyse} disabled={busy}>
-          {busy ? "Working..." : "Investigate websites"}
+          {busy ? "Working..." : "Analyse and investigate"}
         </button>
         <a className="button plain" href="/api/export.xlsx">Export to Excel</a>
         {message && <p role="status">{message}</p>}
@@ -98,7 +98,14 @@ export default function Dashboard({ status, refresh }) {
                 <tr key={c.id}>
                   <td>{c.number}<br /><small>{c.date} - {c.category}</small>
                     <br /><a href={`#agent/${c.number}`}>Investigate with agent</a></td>
-                  <td>{c.story}</td>
+                  <td>{c.story}
+                    {c.insight && (
+                      <><br /><small><b>{c.insight.type}</b> <em>{c.insight.decided_by}</em>
+                        {c.insight.channel !== "Unknown" && ` · via ${c.insight.channel}`}
+                        {c.insight.names.length > 0 && ` · names: ${c.insight.names.join(", ")}`}
+                      </small></>
+                    )}
+                  </td>
                   <td>
                     {c.clues.filter((k) => k.kind !== "url").map((k) => (
                       <a key={k.kind + k.value} className="chip"

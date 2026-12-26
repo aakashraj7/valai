@@ -28,6 +28,13 @@ CREATE TABLE IF NOT EXISTS mentions (
     found_in TEXT NOT NULL,
     PRIMARY KEY (complaint_id, identity_id, found_in)
 );
+-- What a complaint is about: read by the local model, or by rules without it.
+CREATE TABLE IF NOT EXISTS insights (
+    complaint_id INTEGER PRIMARY KEY REFERENCES complaints(id),
+    type TEXT NOT NULL, names TEXT NOT NULL, channel TEXT NOT NULL, decided_by TEXT NOT NULL
+);
+-- Looking up one identity must not read every complaint.
+CREATE INDEX IF NOT EXISTS mentions_identity ON mentions(identity_id);
 CREATE TABLE IF NOT EXISTS list_entries (
     domain TEXT, source TEXT, listed_on TEXT, reason TEXT, status TEXT
 );

@@ -1,4 +1,6 @@
 """Officer decisions and the Today / Pending / Global lists."""
+import json
+
 from . import why
 
 VERDICTS = ("Accepted", "Changed", "Rejected", "Needs further examination", "Benign")
@@ -39,5 +41,9 @@ def queue(db, section: str) -> list[dict]:
     for row in rows:
         clues = db.execute("SELECT DISTINCT i.kind, i.value FROM mentions m JOIN identities i"
                            " ON i.id=m.identity_id WHERE m.complaint_id=?", (row["id"],))
-        result.append({**dict(row), "clues": [dict(c) for c in clues]})
+        insight = db.execute("SELECT type, names, channel, decided_by FROM insights"
+                             " WHERE complaint_id=?", (row["id"],)).fetchone()
+        result.append({**dict(row), "clues": [dict(c) for c in clues],
+                       "insight": insight and {**dict(insight),
+                                               "names": json.loads(insight["names"])}})
     return result
