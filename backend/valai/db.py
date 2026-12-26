@@ -10,8 +10,7 @@ CREATE TABLE IF NOT EXISTS complaints (
     date TEXT, category TEXT, story TEXT, suspect TEXT,
     amount REAL NOT NULL DEFAULT 0,
     batch TEXT NOT NULL,                 -- 'past' or 'today'
-    review_status TEXT NOT NULL DEFAULT 'Pending',
-    verdict TEXT, website_type TEXT, remarks TEXT
+    review_status TEXT NOT NULL DEFAULT 'Pending'
 );
 -- Victim details are kept apart from everything used for matching.
 CREATE TABLE IF NOT EXISTS complainants (
@@ -41,6 +40,11 @@ CREATE TABLE IF NOT EXISTS visits (
 );
 CREATE TABLE IF NOT EXISTS scores (
     domain TEXT PRIMARY KEY, detail TEXT NOT NULL
+);
+-- An officer's decision on a website (domain) or a complaint (number).
+CREATE TABLE IF NOT EXISTS reviews (
+    subject TEXT PRIMARY KEY, verdict TEXT NOT NULL, website_type TEXT,
+    remarks TEXT, officer TEXT NOT NULL, at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS actions (
     id INTEGER PRIMARY KEY,

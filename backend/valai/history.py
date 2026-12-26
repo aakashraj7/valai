@@ -36,10 +36,8 @@ def domain_status(db, domain: str) -> str:
         return "Whitelisted"
     if any(e["status"] == "Confirmed Blacklisted" for e in listed(db, domain)):
         return "Blacklisted"
-    actioned = db.execute(
-        "SELECT 1 FROM complaints c JOIN mentions m ON m.complaint_id=c.id"
-        " JOIN identities i ON i.id=m.identity_id"
-        " WHERE i.kind='domain' AND i.value=? AND c.verdict='Confirmed'", (domain,)).fetchone()
+    actioned = db.execute("SELECT 1 FROM reviews WHERE subject=? AND verdict IN"
+                          " ('Accepted','Changed')", (domain,)).fetchone()
     if actioned:
         return "Previously Actioned"
     if any(c["batch"] == "past" for c in complaints_for(db, "domain", domain)):
