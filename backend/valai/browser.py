@@ -225,7 +225,7 @@ def visit(store: Store, url: str, port: int = DEMO_PORT) -> dict:
     (folder / "manifest.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
     with store.connect() as db:
         db.execute("UPDATE visits SET final_url=?, result=?, title=?, text=?, payments=?, folder=?"
-                   " WHERE id=?", (final, result, title, "\n".join(texts),
+                   " WHERE id=?", (final, result, title, "\n".join(dict.fromkeys(texts)),
                                    json.dumps(payments), folder.name, visit_id))
     return {"id": visit_id, **record}
 
