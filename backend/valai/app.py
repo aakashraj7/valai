@@ -55,7 +55,7 @@ def create_app(store: Store | None = None) -> FastAPI:
     def status():
         with store.connect() as db:
             count = lambda sql: db.execute(sql).fetchone()[0]
-            return {"ai": ai.MODEL if ai.available() else None,
+            return {"ai": ai.name(),
                     "complaints": count("SELECT COUNT(*) FROM complaints"),
                     "identities": count("SELECT COUNT(*) FROM identities"),
                     "websites": count("SELECT COUNT(*) FROM scores"),
