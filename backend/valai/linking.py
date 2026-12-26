@@ -44,7 +44,7 @@ def compare(first, second) -> dict:
     (clues_a, text_a), (clues_b, text_b) = first, second
     reasons = [{"kind": k, "label": LABELS[k], "value": v, "strong": True}
                for k, v in sorted(independent(clues_a & clues_b))]
-    if text_a and text_b and SequenceMatcher(None, text_a, text_b).ratio() > 0.6:
+    if text_a and text_b and SequenceMatcher(None, text_a, text_b, autojunk=False).ratio() > 0.85:
         reasons.append({"kind": "design", "label": LABELS["design"], "value": "", "strong": False})
     return {"reasons": reasons,
             "linked": len(reasons) >= 2 and any(r["strong"] for r in reasons)}
