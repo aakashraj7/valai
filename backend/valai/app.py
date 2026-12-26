@@ -177,16 +177,18 @@ def create_app(store: Store | None = None) -> FastAPI:
                 fail(error)
 
     @app.get("/api/websites/{domain}/notice")
-    def draft(domain: str):
+    def draft(domain: str, format: str = "docx"):
         with store.connect() as db:
             try:
-                body = notice.draft(store, db, domain)
+                make = notice.draft_pdf if format == "pdf" else notice.draft
+                body = make(store, db, domain)
             except ValueError as error:
                 fail(error)
             why.record(db, domain, "Drafted a notice", "All notice checks passed",
                        "Officer review", "Officer")
-        return Response(body, media_type=DOCX,
-                        headers={"Content-Disposition": 'attachment; filename="draft-notice.docx"'})
+        kind, ending = ("application/pdf", "pdf") if format == "pdf" else (DOCX, "docx")
+        return Response(body, media_type=kind, headers={
+            "Content-Disposition": f'attachment; filename="draft-notice.{ending}"'})
 
     @app.get("/api/export.xlsx")
     def export_file():

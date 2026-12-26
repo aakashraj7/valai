@@ -119,7 +119,8 @@ export default function Website({ domain }) {
             {data.notice_checks.map((c) => <li key={c.check}>{c.ok ? "✅" : "⬜"} {c.check}</li>)}
           </ul>
           {ready
-            ? <a className="button" href={`/api/websites/${domain}/notice`}>Download draft (DOCX)</a>
+            ? <><a className="button" href={`/api/websites/${domain}/notice`}>Download draft (Word)</a>
+              <a className="button plain" href={`/api/websites/${domain}/notice?format=pdf`}>Download draft (PDF)</a></>
             : <p>The draft unlocks when every check passes.</p>}
           <p><small>VALAI never sends a notice.</small></p>
         </Card>

@@ -30,6 +30,7 @@ def test_full_story(loaded, monkeypatch):
             notice.draft(loaded, db, "careerhub-jobs.test")
         review.decide(db, "careerhub-jobs.test", "Accepted", "Demo Officer", "Fake job website")
         assert notice.draft(loaded, db, "careerhub-jobs.test")[:2] == b"PK"
+        assert notice.draft_pdf(loaded, db, "careerhub-jobs.test")[:4] == b"%PDF"
         assert export.workbook(db)[:2] == b"PK"
 
     httpx.post(f"http://127.0.0.1:{PORT}/_admin/upi/careerhub-jobs.test",
