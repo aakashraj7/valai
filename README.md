@@ -96,6 +96,20 @@ To watch the browser agent on every dummy site:
 On the same laptop it closed each pop-up, ignored the menu links and reached the
 payment page on all three scam sites. The dummy sites are our own and simple.
 
+To measure complaint reading and identity lookup speed:
+
+```powershell
+.venv\Scripts\python demo/evaluate_analysis.py
+```
+
+```powershell
+.venv\Scripts\python demo/measure_scale.py
+```
+
+On 40 made-up complaints not used to write the prompt, the model named the crime
+type correctly in 37 and keyword rules in 20. A lookup over 10 lakh made-up
+complaints took a median 0.25 ms.
+
 ## Demo walk-through
 
 1. Upload `demo/data/today_complaints.csv`.
