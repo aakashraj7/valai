@@ -13,6 +13,7 @@ Everything shown runs on **made-up complaints and dummy websites**.
 
 | Step | What happens |
 | --- | --- |
+| Agent | For one complaint, picks the next step from the allowed actions and records why |
 | Upload | CSV or XLSX in English, Tamil or Tanglish; phones, UPI IDs, links, accounts and handles are extracted |
 | History | Matches with older complaints, sample police lists and look-alike names |
 | Investigate | A guarded browser follows the site to its payment page, reads the UPI QR code and saves hashed screenshots |
@@ -51,7 +52,10 @@ delete the `var` folder.
 
 ## Local AI (optional)
 
-The model only chooses which link to open next. It never sets the risk score.
+The model chooses the case agent's next step and which link to open on a site.
+It can only pick from a list the code gives it, and it never sets the risk score.
+The agent loop is tested with scripted stand-ins; it has not yet been run with a
+real model.
 
 ```powershell
 ollama pull qwen3.5:4b
@@ -60,6 +64,10 @@ ollama pull qwen3.5:4b
 With Ollama running, the top bar names the model and "Why?" entries show `AI`.
 Without it, fixed rules are used and the screen says so. Set `VALAI_MODEL` to
 use another model.
+
+To try the agent with the model: upload the sample file, press **Investigate
+with agent** beside `TN-2026-1001`, then **Start**. Steps marked `AI` were chosen
+by the model; steps marked `Rule` mean it gave no usable answer.
 
 ## Demo walk-through
 
