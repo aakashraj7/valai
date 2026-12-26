@@ -1,0 +1,3 @@
+domain,source,listed_on,reason,status
+sbi-kyc-update.test,Sample police block list,2026-06-05,Bank phishing,Confirmed Blacklisted
+easywork-apply.test,Sample public scam list,2026-12-20,Reported job scam,Reported
